@@ -1,0 +1,27 @@
+# runtime data — contains planted flag files
+data/
+*.db
+*.sqlite
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# logs
+*.log
+
+# organizer-only material (answers) - never publish
+ORGANIZER.md
+_test_exploits.py
+.flag_secret
+.jwt_secret
+.env
+

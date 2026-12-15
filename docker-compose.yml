@@ -1,0 +1,51 @@
+# =============================================================
+#  CONNECTIVITEE :: VERNAM SHELL
+# =============================================================
+#  This service contains INTENTIONAL vulnerabilities. The
+#  hardening below makes blast-radius containment realistic for
+#  a workshop. NEVER expose this on a network with real assets.
+# =============================================================
+
+services:
+  vernam:
+    build: .
+    image: connectivitee/vernam-shell:1.0
+    container_name: vernam-shell
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"   # bind to loopback by default — change to 0.0.0.0:8000 only on an air-gapped LAN
+    volumes:
+      - vernam-data:/app/data   # SQLite + planted flag files persist
+    # Isolate from any other Docker networks on the host.
+    networks:
+      - vernam-isolated
+    # Resource ceilings — caps an out-of-control fork bomb from a CMDi solve.
+    deploy:
+      resources:
+        limits:
+          cpus:   "1.0"
+          memory: "512M"
+    # Even though SOMETHING in the container has CMDi by design,
+    # we still drop unnecessary capabilities so escape is harder.
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    # tmpfs for /tmp — fast and ephemeral
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8000/healthz\")' || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+networks:
+  vernam-isolated:
+    driver: bridge
+    # Internal-only: no egress to the host's other Docker networks.
+    # Comment out if you need outbound internet inside the container
+    # (e.g. to test the SSRF challenge against a real external host).
+    # internal: true
+
+volumes:
+  vernam-data:
